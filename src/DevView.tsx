@@ -46,7 +46,7 @@ export function DevView(props: { log: LogLine[]; ready: boolean }) {
   );
 }
 
-/** What `wraith dev add` lists. Switched off ones stay till their folder goes or they're taken off. Wraith keeps the lists. */
+/** What `wraith dev add` lists, and the builds found in each. Wraith keeps the list. */
 function Overrides(props: { ready: boolean }) {
   const [found, setFound] = useState<wraith.DevPlugins | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,16 +62,16 @@ function Overrides(props: { ready: boolean }) {
   }, [props.ready]);
 
   async function add() {
-    const dir = await openDialog({ directory: true, title: "The plugin's build folder, with its wraith.json" });
+    const dir = await openDialog({ directory: true, title: "A plugin's build folder, or any folder above some" });
     if (typeof dir === "string") change(wraith.addDevPlugin(dir));
   }
 
   return (
     <div className="card">
-      <h2>Overrides</h2>
+      <h2>Dev folders</h2>
       <p className="sub">
-        Plugins you're building, loaded from these folders besides the installed ones. Same as <code>wraith dev add</code>. A game
-        that's running picks up changes when you Rescan in its Plugins window.
+        Plugins you're building: a plugin's build folder, or any folder above some, which is searched for them. Each plugin loads its
+        newest build over its installed copy, unless you pick another in Mods. Same as <code>wraith dev add</code>.
       </p>
       <div className="toolbar">
         <span className="spacer" />
@@ -88,14 +88,11 @@ function Overrides(props: { ready: boolean }) {
         {found?.plugins.length === 0 && <li className="empty">None yet.</li>}
         {found?.plugins.map((p) => (
           <li key={p.folder}>
-            <div className={`process${p.on ? "" : " off"}`}>
-              <label className="check dev-plugin" title={p.on ? "Wraith loads it" : "Wraith skips it"}>
-                <input type="checkbox" checked={p.on} disabled={!props.ready} onChange={(e) => change(wraith.setDevPlugin(p.folder, e.currentTarget.checked))} />
-                <span>
-                  <strong>{p.name ?? "?"}</strong> <span className="sub">{p.folder}</span>
-                  {p.problem && <span className="note"> {p.problem}</span>}
-                </span>
-              </label>
+            <div className="process">
+              <span className="dev-plugin">
+                <span className="sub">{p.folder}</span>
+                {p.problem && <span className="note"> {p.problem}</span>}
+              </span>
               <button
                 className="ghost"
                 onClick={() => change(wraith.removeDevPlugin(p.folder))}
@@ -105,6 +102,21 @@ function Overrides(props: { ready: boolean }) {
                 Remove
               </button>
             </div>
+            {p.copies.map((c) => (
+              <div key={c.dir} className={`process followed${c.picked ? "" : " off"}`} title={c.picked ? "The copy it loads" : "Not the copy it loads. Pick which in Mods"}>
+                <span className="dev-plugin">
+                  <strong>{c.id}</strong> <span className="sub">{relative(c.dir, p.folder)}</span>
+                  {!c.picked && <span className="chip chip-dim">not loaded</span>}
+                </span>
+              </div>
+            ))}
+            {p.problems.map((x) => (
+              <div key={x.dir} className="process followed">
+                <span className="dev-plugin">
+                  <span className="sub">{relative(x.dir, p.folder)}</span> <span className="note">{x.problem}</span>
+                </span>
+              </div>
+            ))}
           </li>
         ))}
         {found?.followed.map((f) => (
@@ -119,6 +131,12 @@ function Overrides(props: { ready: boolean }) {
       </ul>
     </div>
   );
+}
+
+/** `dir` from inside `folder`, or as it is. */
+function relative(dir: string, folder: string): string {
+  if (dir.length > folder.length && dir.toLowerCase().startsWith(folder.toLowerCase())) return dir.slice(folder.length).replace(/^[\\/]+/, "") || ".";
+  return dir === folder ? "." : dir;
 }
 
 /** A wraith.exe you built, instead of the installed one. Like setting `WRAITH`. */

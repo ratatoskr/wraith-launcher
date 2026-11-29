@@ -275,14 +275,32 @@ export const keepEssentials = (options: { game?: string; installedOnly?: boolean
 
 export const hasUpdate = (p: Mod) => p.has_update;
 
-/** A folder from `wraith dev add`. Off ones stay listed so they can go back on. */
+/** A build of a plugin found in a dev folder. */
+export interface DevCopy {
+  id: string;
+  dir: string;
+  /** When its newest file changed, in milliseconds since 1970. */
+  built_ms: number;
+  /** The one its plugin loads. */
+  picked: boolean;
+}
+
+/** A folder from `wraith dev add`: a plugin's build, or one above some, searched for them. */
 export interface DevPlugin {
   folder: string;
-  /** The id in its wraith.json. */
+  /** Its own plugin's id, when it's a plugin's folder. */
   name: string | null;
-  /** Why there's no name. */
+  /** Why nothing was found in it. */
   problem: string | null;
-  on: boolean;
+  copies: DevCopy[];
+  /** wraith.json files in it that couldn't be read. */
+  problems: { dir: string; problem: string }[];
+}
+
+/** Which copy a plugin loads: `installed`, `dev` for its newest build, or a build's folder. Not listed is `dev`. */
+export interface CopyChoice {
+  id: string;
+  use: string;
 }
 
 /** What a dev plugin's devDepends name, loaded from their builds too. */
@@ -296,12 +314,24 @@ export interface FollowedPlugin {
 export interface DevPlugins {
   plugins: DevPlugin[];
   followed: FollowedPlugin[];
+  choices: CopyChoice[];
+}
+
+/** Which copy `id` loads, from its choice: `installed`, `dev` or a folder. */
+export function useOf(found: DevPlugins, id: string): string {
+  return found.choices.find((c) => c.id === id)?.use ?? "dev";
+}
+
+/** Every dev build of `id`. */
+export function copiesOf(found: DevPlugins, id: string): DevCopy[] {
+  return found.plugins.flatMap((p) => p.copies.filter((c) => c.id === id));
 }
 
 /** Each makes its change, then lists them. Folders that are gone come off the list. */
 export const devPlugins = () => request<DevPlugins>("dev_list", {});
 export const addDevPlugin = (folder: string) => request<DevPlugins>("dev_add", { folder });
-export const setDevPlugin = (folder: string, on: boolean) => request<DevPlugins>("dev_set", { folder, on });
+/** Which copy `id` loads: `installed`, `dev` for its newest build, or a build's folder. */
+export const useCopy = (id: string, use: string) => request<DevPlugins>("mod_use", { id, use });
 export const removeDevPlugin = (folder: string) => request<DevPlugins>("dev_remove", { folder });
 
 export type WaitOptions = { signal?: AbortSignal; onAttached?: (pid: number) => void };

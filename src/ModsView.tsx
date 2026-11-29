@@ -1,13 +1,16 @@
 // Mods from the Wraith Hub: what's out for the player's games, what they have, and updates.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import * as wraith from "./wraith";
 import { type ActionState } from "./common";
 
 export const hubUrl = "https://hub.wraith.io";
 
-type Show = "yours" | "installed" | "all";
+type Show = "yours" | "installed" | "other" | "all";
+
+/** For one of the player's games, or any game. Others don't load in them unless asked to in the overlay. */
+const forYourGames = (p: wraith.Mod) => p.games.length > 0 || p.any_game;
 
 /** Installed first, then recommended, then ones for the player's games, then the rest. */
 const rank = (p: wraith.Mod) => (p.installed ? 0 : p.featured ? 1 : p.games.length > 0 ? 2 : p.any_game ? 3 : 4);
@@ -28,20 +31,29 @@ export function ModsView(props: {
 }) {
   const [filter, setFilter] = useState("");
   const [show, setShow] = useState<Show>("yours");
+  // Which copy each loads, for mods you're also building
+  const [dev, setDev] = useState<wraith.DevPlugins | null>(null);
+  useEffect(() => {
+    if (props.ready) wraith.devPlugins().then(setDev, () => setDev(null));
+  }, [props.ready]);
+  const useCopy = (id: string, use: string) => void wraith.useCopy(id, use).then(setDev, () => {});
   const mods = props.catalog?.mods ?? [];
   const askedMod = props.asked ? mods.find((p) => p.id === props.asked) : undefined;
   // Libraries come with the mods that need them, so they're only shown once installed
   const offered = (p: wraith.Mod) => !p.library || !!p.installed;
   const counts = {
-    yours: mods.filter((p) => offered(p) && (p.games.length > 0 || p.any_game || p.installed)).length,
-    installed: mods.filter((p) => p.installed).length,
+    yours: mods.filter((p) => offered(p) && forYourGames(p)).length,
+    installed: mods.filter((p) => p.installed && forYourGames(p)).length,
+    other: mods.filter((p) => offered(p) && !forYourGames(p)).length,
     all: mods.filter(offered).length,
   };
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase();
     return mods
       .filter(offered)
-      .filter((p) => (show === "installed" ? p.installed : show === "yours" ? p.games.length > 0 || p.any_game || p.installed : true))
+      .filter((p) =>
+        show === "installed" ? p.installed && forYourGames(p) : show === "yours" ? forYourGames(p) : show === "other" ? !forYourGames(p) : true,
+      )
       .filter((p) => !f || `${p.title} ${p.id} ${p.summary} ${p.author}`.toLowerCase().includes(f))
       .sort((a, b) => rank(a) - rank(b) || (a.title || a.id).localeCompare(b.title || b.id));
   }, [mods, filter, show]);
@@ -90,9 +102,12 @@ export function ModsView(props: {
             [
               ["yours", "For your games"],
               ["installed", "Installed"],
+              ["other", "Other games"],
               ["all", "All"],
             ] as const
-          ).map(([id, label]) => (
+          )
+            .filter(([id]) => id !== "other" || counts.other > 0)
+            .map(([id, label]) => (
             <button key={id} className={show === id ? "on" : undefined} onClick={() => setShow(id)}>
               {label} <span className="count">{counts[id]}</span>
             </button>
@@ -120,7 +135,9 @@ export function ModsView(props: {
                   ? "You haven't installed any mods yet."
                   : show === "yours"
                     ? "Nothing on the hub for your games yet."
-                    : "Nothing's on the hub yet."}
+                    : show === "other"
+                      ? "Nothing here is only for other games."
+                      : "Nothing's on the hub yet."}
             </p>
             {show !== "all" && !filter && (
               <button className="ghost" onClick={() => setShow("all")}>
@@ -132,7 +149,7 @@ export function ModsView(props: {
           <ul className="mods">
             {shown.map((p) => (
               <li key={p.id}>
-                <ModCard mod={p} forWhat={forWhat(p)} action={props.actions[`mod:${p.id}`]} onChange={props.onChange} />
+                <ModCard mod={p} forWhat={forWhat(p)} action={props.actions[`mod:${p.id}`]} onChange={props.onChange} dev={dev} onUse={useCopy} />
               </li>
             ))}
           </ul>
@@ -151,9 +168,18 @@ export function ModsView(props: {
   );
 }
 
-function ModCard(props: { mod: wraith.Mod; forWhat: string; action?: ActionState; onChange: (name: string, change: "install" | "remove") => void }) {
+function ModCard(props: {
+  mod: wraith.Mod;
+  forWhat: string;
+  action?: ActionState;
+  onChange: (name: string, change: "install" | "remove") => void;
+  dev?: wraith.DevPlugins | null;
+  onUse?: (id: string, use: string) => void;
+}) {
   const { mod: p, action } = props;
   const busy = action?.state === "busy" ? action : null;
+  const copies = props.dev ? wraith.copiesOf(props.dev, p.id) : [];
+  const use = props.dev ? wraith.useOf(props.dev, p.id) : "dev";
   return (
     <div className={`mod${p.installed ? " is-installed" : ""}`}>
       <div className="mod-top">
@@ -189,6 +215,20 @@ function ModCard(props: { mod: wraith.Mod; forWhat: string; action?: ActionState
         </div>
       </div>
       <p className="mod-summary">{p.summary}</p>
+      {copies.length > 0 && props.onUse && (
+        <label className="row copy-pick" title="You're building it too, so pick which copy loads">
+          <span className="sub">Loads</span>
+          <select value={use} onChange={(e) => props.onUse!(p.id, e.currentTarget.value)}>
+            <option value="installed">{p.installed ? `The installed copy, ${p.installed}` : "The installed copy (there isn't one)"}</option>
+            <option value="dev">Its newest dev build</option>
+            {copies.map((c) => (
+              <option key={c.dir} value={c.dir}>
+                {c.dir}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="mod-bottom">
         <span className="sub">{props.forWhat}</span>
         <span className="spacer" />

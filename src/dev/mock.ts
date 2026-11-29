@@ -114,9 +114,18 @@ const log: { level: w.LogLevel; scope: string; message: string }[] = [
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let devPlugins: w.DevPlugin[] = [
-  { folder: "D:\\mods\\games\\kai\\zig-out", name: "kai", problem: null, on: true },
-  { folder: "D:\\mods\\engines\\unity\\zig-out", name: "unity", problem: null, on: false },
+  {
+    folder: "D:\\mods",
+    name: null,
+    problem: null,
+    copies: [
+      { id: "kai", dir: "D:\\mods\\games\\kai\\zig-out\\plugins\\kai", built_ms: Date.now() - 120_000, picked: true },
+      { id: "unity", dir: "D:\\mods\\engines\\unity\\zig-out\\plugins\\unity", built_ms: Date.now() - 3_600_000, picked: false },
+    ],
+    problems: [{ dir: "D:\\mods\\games\\broken", problem: "its wraith.json isn't right" }],
+  },
 ];
+let copyChoices: w.CopyChoice[] = [{ id: "unity", use: "installed" }];
 let wraithExe: string | null = null;
 
 async function request(method: string, params: Record<string, unknown>): Promise<unknown> {
@@ -165,14 +174,18 @@ async function request(method: string, params: Record<string, unknown>): Promise
       return { pid: params.target, arch: "x64", reloaded: false };
     case "dev_list":
     case "dev_add":
-    case "dev_set":
-    case "dev_remove": {
+    case "dev_remove":
+    case "mod_use": {
       const folder = String(params.folder);
-      if (method === "dev_add") devPlugins = [...devPlugins.filter((p) => p.folder !== folder), { folder, name: null, problem: "no wraith.json in it", on: true }];
-      if (method === "dev_set") devPlugins = devPlugins.map((p) => (p.folder === folder ? { ...p, on: !!params.on } : p));
+      if (method === "dev_add") devPlugins = [...devPlugins.filter((p) => p.folder !== folder), { folder, name: null, problem: "no wraith.json in it", copies: [], problems: [] }];
       if (method === "dev_remove") devPlugins = devPlugins.filter((p) => p.folder !== folder);
-      const followed = devPlugins.some((p) => p.on && p.name === "kai") ? [{ name: "posing", dir: "D:\\mods\\libs\\posing\\zig-out", by: "kai" }] : [];
-      return { plugins: devPlugins, followed };
+      if (method === "mod_use") {
+        const id = String(params.id);
+        copyChoices = [...copyChoices.filter((c) => c.id !== id), ...(params.use === "dev" ? [] : [{ id, use: String(params.use) }])];
+        devPlugins = devPlugins.map((p) => ({ ...p, copies: p.copies.map((c) => (c.id === id ? { ...c, picked: params.use !== "installed" } : c)) }));
+      }
+      const followed = devPlugins.some((p) => p.copies.some((c) => c.picked && c.id === "kai")) ? [{ name: "posing", dir: "D:\\mods\\libs\\posing\\zig-out", by: "kai" }] : [];
+      return { plugins: devPlugins, followed, choices: copyChoices };
     }
     default:
       return {};
