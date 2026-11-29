@@ -4,11 +4,13 @@
 [![License](https://img.shields.io/github/license/ratatoskr/wraith-launcher)](https://github.com/ratatoskr/wraith-launcher/blob/main/LICENSE)
 [![Version](https://img.shields.io/github/v/tag/ratatoskr/wraith-launcher?label=version)](https://github.com/ratatoskr/wraith-launcher/tags)
 
-The Wraith desktop app. It installs Wraith, finds your games, manages your mods, and starts games with Wraith.
+The desktop app for [Wraith](https://github.com/ratatoskr/wraith): more from the games you already own. Photo mode, tweaks and mods for your single-player games, in one overlay.
+
+The app installs Wraith, finds your games, manages your mods, and starts games with Wraith in them.
 
 Pre-release. Expect breaking changes.
 
-Using Wraith in online games can get you banned. Use it offline or in single-player.
+For offline and single-player games. Using it online can get you banned.
 
 ## Want to download?
 
