@@ -56,6 +56,7 @@ pub fn show(app: &AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+    crate::tray::set_shown(app, false);
 }
 
 #[cfg(test)]

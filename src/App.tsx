@@ -33,6 +33,7 @@ type Tab = "games" | "mods" | "more" | "dev";
 const choicesKey = "wraith.games";
 const devTabKey = "wraith.devTab";
 const autoUpdateKey = "wraith.autoUpdateMods";
+const trayKey = "wraith.trayWhilePlaying";
 
 function loadChoices(): Record<string, GameChoice> {
   try {
@@ -195,6 +196,13 @@ function App() {
   function setAutoUpdateOn(on: boolean) {
     setAutoUpdate(on);
     localStorage.setItem(autoUpdateKey, on ? "on" : "off");
+  }
+
+  // On unless turned off: the launcher goes to the tray once Wraith's in the game
+  const [trayWhilePlaying, setTrayWhilePlaying] = useState(() => localStorage.getItem(trayKey) !== "off");
+  function setTrayWhilePlayingOn(on: boolean) {
+    setTrayWhilePlaying(on);
+    localStorage.setItem(trayKey, on ? "on" : "off");
   }
 
   /** The game's essential mods, added or updated before it's played, and its others if opted in.
@@ -448,7 +456,11 @@ function App() {
           if (stop.signal.aborted) return;
           setActions((s) => (s[key]?.state === "busy" ? { ...s, [key]: { ...s[key], label } } : s));
           try {
-            await wraith.play(g.id, { exe: pick, how, signal: stop.signal, onAttached: refreshProcesses });
+            const onAttached = () => {
+              void refreshProcesses();
+              if (trayWhilePlaying) void wraith.hideToTray().catch(() => {});
+            };
+            await wraith.play(g.id, { exe: pick, how, signal: stop.signal, onAttached });
           } finally {
             if (plan.game_exe) inspectGame(g.id, plan.game_exe);
           }
@@ -630,6 +642,8 @@ function App() {
           onDevTab={showDevTab}
           autoUpdate={autoUpdate}
           onAutoUpdate={setAutoUpdateOn}
+          trayWhilePlaying={trayWhilePlaying}
+          onTrayWhilePlaying={setTrayWhilePlayingOn}
           launcherVersion={version}
           frameworkVersion={frameworkVersion(status)}
         />

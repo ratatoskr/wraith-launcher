@@ -22,6 +22,8 @@ export function MoreView(props: {
   onDevTab: (on: boolean) => void;
   autoUpdate: boolean;
   onAutoUpdate: (on: boolean) => void;
+  trayWhilePlaying: boolean;
+  onTrayWhilePlaying: (on: boolean) => void;
   launcherVersion: string | null;
   frameworkVersion: string;
 }) {
@@ -63,6 +65,21 @@ export function MoreView(props: {
           </label>
         </p>
         <p className="sub">Updates a game's other mods when you play it, not just the essential ones.</p>
+      </div>
+
+      <div className="card">
+        <h2>While playing</h2>
+        <p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={props.trayWhilePlaying}
+              onChange={(e) => props.onTrayWhilePlaying(e.currentTarget.checked)}
+            />
+            Hide to the tray once Wraith is in the game
+          </label>
+        </p>
+        <p className="sub">So there's one Wraith on the taskbar. Click its tray icon to bring this back.</p>
       </div>
 
       <div className="card">

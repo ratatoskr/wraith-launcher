@@ -2,6 +2,7 @@ mod art;
 pub mod cli;
 mod install;
 mod links;
+mod tray;
 mod wraith;
 
 use std::sync::Arc;
@@ -130,6 +131,9 @@ pub fn run() {
             if let Ok(Some(urls)) = app.deep_link().get_current() {
                 links::open(app.handle(), urls.into_iter().map(|u| u.to_string()));
             }
+            if let Err(error) = tray::create(app.handle()) {
+                eprintln!("No tray icon: {error}");
+            }
             let wraith = Arc::new(Wraith::new());
             app.manage(wraith.clone());
             tauri::async_runtime::spawn(wraith.start(app.handle().clone()));
@@ -144,7 +148,8 @@ pub fn run() {
             set_wraith_exe,
             take_install_link,
             art::game_art,
-            art::hub_art
+            art::hub_art,
+            tray::hide_to_tray
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

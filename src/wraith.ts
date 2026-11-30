@@ -42,6 +42,9 @@ export const status = () => invoke<Status>("wraith_status");
 
 export type CliStatus = { dir: string; on_path: boolean };
 export const cliStatus = () => invoke<CliStatus>("cli_status");
+
+/** Off the taskbar, into the tray till it's clicked. */
+export const hideToTray = () => invoke<void>("hide_to_tray");
 export const setCliOnPath = (on: boolean) => invoke<CliStatus>("set_cli_on_path", { on });
 
 /** `saved` is the Dev tab's pick. `env` is `WRAITH`, which wins over it. */
