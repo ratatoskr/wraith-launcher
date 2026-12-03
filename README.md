@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/github/license/ratatoskr/wraith-launcher)](https://github.com/ratatoskr/wraith-launcher/blob/main/LICENSE)
 [![Version](https://img.shields.io/github/v/tag/ratatoskr/wraith-launcher?label=version)](https://github.com/ratatoskr/wraith-launcher/tags)
 
-The desktop app for [Wraith](https://github.com/ratatoskr/wraith): more from the games you already own. Photo mode, tweaks and mods for your single-player games, in one overlay.
+The desktop app for [Wraith](https://github.com/ratatoskr/wraith): more from the games you already own. A photo studio, tweaks and mods for your single-player games, in one overlay.
 
 The app installs Wraith, finds your games, manages your mods, and starts games with Wraith in them.
 
