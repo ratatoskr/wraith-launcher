@@ -5,7 +5,7 @@ import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import * as wraith from "./wraith";
 import { type ActionState } from "./common";
 
-export const hubUrl = "https://hub.wraith.io";
+export const hubUrl = "https://wraith.io";
 
 type Show = "yours" | "installed" | "other" | "all";
 

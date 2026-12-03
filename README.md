@@ -14,7 +14,7 @@ For offline and single-player games. Using it online can get you banned.
 
 ## Want to download?
 
-Get the Wraith app from [wraith.io](https://wraith.io). It installs Wraith, finds your games, and installs mods from the [Hub](https://hub.wraith.io). New to it? [Start here](https://docs.wraith.io/play/).
+Get the Wraith app from [wraith.io](https://wraith.io). It installs Wraith, finds your games, and installs mods from the [Hub](https://wraith.io). New to it? [Start here](https://wraith.io/docs/play/).
 
 ## Working on it
 

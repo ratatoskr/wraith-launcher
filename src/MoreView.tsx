@@ -5,7 +5,7 @@ import * as wraith from "./wraith";
 import { type ActionState, AntiCheatHints, GameEngineHint } from "./common";
 import { hubUrl } from "./ModsView";
 
-const docsUrl = "https://docs.wraith.io";
+const docsUrl = "https://wraith.io/docs";
 
 export function MoreView(props: {
   processes: wraith.RunningProcess[];
